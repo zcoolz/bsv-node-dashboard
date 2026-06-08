@@ -1,0 +1,8 @@
+node_modules/
+*.log
+.DS_Store
+data/
+config.json
+
+# superseded morning draft of the frontend; server.js serves public/
+public-v2/

@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BSV Node Dashboard</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="logo">◆</span>
+      <h1>BSV Node</h1>
+      <span id="mode-badge" class="mode-badge">—</span>
+    </div>
+    <div class="meta">
+      <span id="status-dot" class="dot"></span>
+      <span id="status-text">connecting…</span>
+      <span class="sep">·</span>
+      <span id="datadir" class="path">—</span>
+      <span class="sep">·</span>
+      <span>refresh <span id="refresh-ms">5s</span></span>
+      <button id="theme-toggle" class="theme-toggle" title="toggle light/dark">☾</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- HERO — the focal point. Layout adapts by mode (syncing/near-tip/caught-up). -->
+    <section class="hero" id="hero">
+      <div class="hero-pct" id="hero-pct-wrap">
+        <span class="hero-pct-num" id="hero-pct">—</span><span class="hero-pct-sym" id="hero-pct-sym">%</span>
+      </div>
+      <div class="hero-body">
+        <div class="hero-bar"><div class="hero-bar-fill" id="hero-fill"></div></div>
+        <div class="hero-stats">
+          <div><label id="hs0-l">—</label><span id="hs0-v">—</span></div>
+          <div><label id="hs1-l">—</label><span id="hs1-v">—</span></div>
+          <div><label id="hs2-l">—</label><span id="hs2-v">—</span></div>
+          <div><label id="hs3-l">—</label><span id="hs3-v">—</span></div>
+          <div><label id="hs4-l">—</label><span id="hs4-v">—</span></div>
+          <div><label id="hs5-l">—</label><span id="hs5-v">—</span></div>
+          <div><label id="hs6-l">—</label><span id="hs6-v">—</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- KPI STRIP — the five numbers that matter most -->
+    <section class="kpis">
+      <div class="kpi"><label>blocks/min</label><span class="kpi-val" id="kpi-bpm">—</span></div>
+      <div class="kpi"><label>MB/min</label><span class="kpi-val" id="kpi-mbpm">—</span></div>
+      <div class="kpi"><label>peers</label><span class="kpi-val" id="kpi-peers">—</span><span class="kpi-sub" id="kpi-peers-sub">—</span></div>
+      <div class="kpi"><label>mempool</label><span class="kpi-val" id="kpi-mempool">—</span><span class="kpi-sub" id="kpi-mempool-sub">txs</span></div>
+      <div class="kpi"><label>bitcoind CPU</label><span class="kpi-val" id="kpi-cpu">—</span></div>
+      <div class="kpi"><label>disk used</label><span class="kpi-val" id="kpi-disk">—</span><span class="kpi-sub" id="kpi-disk-sub">—</span></div>
+    </section>
+
+    <!-- SPARKLINE STRIP — clickable to open the full 7-day Trends view -->
+    <section class="spark-strip" id="spark-strip" title="Click to open full 7-day history">
+      <canvas id="chart-bpm" width="1600" height="60"></canvas>
+      <div class="chart-label">
+        <span>blocks/min · last hour</span>
+        <span class="spark-cta">📊 7-day Trends →</span>
+      </div>
+    </section>
+
+    <!-- 3-COLUMN CONTEXT -->
+    <section class="context">
+      <!-- Column 1: Recent blocks + Mempool detail (when at tip) -->
+      <div class="ctx-col">
+        <div class="ctx-card">
+          <h2>Recent blocks</h2>
+          <table id="recent-blocks-table">
+            <thead><tr><th>Height</th><th>Age</th><th>Size</th><th>Txs</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="ctx-card mempool-detail" id="mempool-detail" style="display:none">
+          <h2>Mempool detail <span class="header-meta" id="mempool-detail-hint">at-tip only</span></h2>
+          <div class="chart-label">Fee distribution (sat/byte)</div>
+          <div class="fee-bars" id="fee-bars"></div>
+          <div class="chart-label" style="margin-top:8px">Top by fee rate</div>
+          <table id="top-txs-table">
+            <thead><tr><th>TxID</th><th>Size</th><th>sat/byte</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Column 2: Fleet + Peers -->
+      <div class="ctx-col">
+        <div class="ctx-card fleet">
+          <h2>Fleet
+            <span class="header-meta" id="fleet-summary">—</span>
+            <button id="fleet-edit" class="auth-btn" style="float:right" title="Configure fleet nodes">edit</button>
+          </h2>
+          <div class="fleet-list" id="fleet-list">
+            <div class="fleet-empty" id="fleet-empty">No additional nodes. Click "edit" to add other bitcoind instances you want to watch from here.</div>
+          </div>
+        </div>
+        <div class="ctx-card">
+          <h2>Peers <span class="badge" id="peer-count">—</span>
+            <span class="header-meta">
+              in <span id="peers-in">—</span> · out <span id="peers-out">—</span> · tip <span id="peers-tip">—</span>
+              <span class="net-totals" style="margin-left:10px">↓ <span id="net-totals-recv">—</span> · ↑ <span id="net-totals-sent">—</span></span>
+            </span>
+          </h2>
+          <div class="peer-table-wrap">
+            <table id="peer-table">
+              <thead><tr>
+                <th>Address</th><th>Geo</th><th>UA</th><th>Height</th><th>Latency</th><th>Recv</th><th>Sent</th>
+              </tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Column 3: Resources + System + Alerts (stacked) -->
+      <div class="ctx-col">
+        <div class="ctx-card resources">
+          <h2>Resources</h2>
+          <div class="res-row">
+            <label>CPU</label>
+            <div class="res-bar"><div class="res-fill" id="res-cpu-fill"></div></div>
+            <span id="res-cpu-val">—</span>
+          </div>
+          <div class="res-row">
+            <label>RAM</label>
+            <div class="res-bar"><div class="res-fill" id="res-ram-fill"></div></div>
+            <span id="res-ram-val">—</span>
+          </div>
+          <div class="res-row">
+            <label>Disk</label>
+            <div class="res-bar"><div class="res-fill" id="res-disk-fill"></div></div>
+            <span id="res-disk-val">—</span>
+          </div>
+          <div class="res-row">
+            <label>Mempool</label>
+            <div class="res-bar"><div class="res-fill" id="res-mempool-fill"></div></div>
+            <span id="res-mempool-val">—</span>
+          </div>
+          <div class="res-row" id="prune-row" style="display:none">
+            <label>Prune</label>
+            <div class="res-bar"><div class="res-fill" id="res-prune-fill"></div></div>
+            <span id="res-prune-val">—</span>
+          </div>
+          <div class="res-row" id="lag-row">
+            <label>Chain lag</label>
+            <div class="res-bar"><div class="res-fill" id="res-lag-fill"></div></div>
+            <span id="res-lag-val">—</span>
+          </div>
+          <div class="res-meta">
+            <span id="disk-growth-meta">—</span>
+            <span id="prune-detail" style="margin-left:10px"></span>
+          </div>
+        </div>
+
+        <div class="ctx-card system-compact">
+          <h2>System</h2>
+          <ul class="kv">
+            <li><label>bitcoind</label><span id="sys-bitcoind">—</span></li>
+            <li><label>host</label><span id="sys-hostname">—</span></li>
+            <li><label>os</label><span id="sys-distro">—</span></li>
+            <li><label>cpu</label><span id="sys-cpu">—</span></li>
+            <li><label>uptime</label><span id="sys-uptime">—</span></li>
+            <li><label>pid</label><span id="sys-pid">—</span></li>
+          </ul>
+        </div>
+
+        <div class="ctx-card alerts-compact">
+          <h2>Alerts</h2>
+          <ul id="alerts-list"><li class="ok">All clear.</li></ul>
+        </div>
+
+        <div class="ctx-card audit-card" id="audit-card" style="display:none">
+          <h2>Audit <span class="header-meta" id="audit-summary">—</span></h2>
+          <ul id="audit-list"></ul>
+        </div>
+
+        <div class="ctx-card controls">
+          <h2>Controls
+            <span class="header-meta" id="auth-status">
+              <button id="auth-unlock" class="auth-btn" title="enter operator secret">🔒 locked</button>
+            </span>
+          </h2>
+          <div class="control-buttons">
+            <button class="ctl-btn ctl-stop" id="btn-stop" disabled title="Send `bitcoin-cli stop` (graceful)">Stop bitcoind</button>
+            <button class="ctl-btn ctl-start" id="btn-start" disabled title="Spawn bitcoind -daemon">Start bitcoind</button>
+          </div>
+          <div class="control-buttons" style="margin-top:4px">
+            <button class="ctl-btn" id="btn-notifier" disabled title="Configure notifications">🔔 Notifications</button>
+            <button class="ctl-btn" id="btn-fleet" disabled title="Add other bitcoind instances">＋ Add nodes</button>
+          </div>
+          <div class="control-result" id="ctl-result"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FLEET CONFIG MODAL -->
+    <div id="fleet-modal" class="modal" style="display:none">
+      <div class="modal-backdrop"></div>
+      <div class="modal-card modal-card-wide">
+        <h2>Fleet config <button class="modal-close" id="fleet-close">×</button></h2>
+        <p class="modal-hint">JSON array of bitcoind nodes to monitor (in addition to this local one). Each entry: <code>{ "type":"bitcoind", "name":"my-node-2", "rpcUrl":"http://host:8332/", "rpcAuth":"user:pass" }</code>. Useful if you run more than one bitcoind instance.</p>
+        <textarea id="fleet-json" rows="14" style="width:100%;background:var(--panel-2);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:8px;font:12px ui-monospace,monospace"></textarea>
+        <div class="form-buttons">
+          <button class="ctl-btn" id="fleet-prefill" title="Add a bitcoind example">+ example</button>
+          <button class="ctl-btn ctl-start" id="fleet-save">Save</button>
+        </div>
+        <div class="form-result" id="fleet-result"></div>
+      </div>
+    </div>
+
+
+    <!-- HISTORY MODAL — charts from persistent 7-day data -->
+    <div id="history-modal" class="modal" style="display:none">
+      <div class="modal-backdrop"></div>
+      <div class="modal-card modal-card-wide">
+        <h2>📊 Trends
+          <span class="header-meta">
+            <button class="auth-btn" data-range="3600000">1h</button>
+            <button class="auth-btn" data-range="21600000">6h</button>
+            <button class="auth-btn unlocked" data-range="86400000">24h</button>
+            <button class="auth-btn" data-range="604800000">7d</button>
+          </span>
+          <button class="modal-close" id="history-close">×</button>
+        </h2>
+        <div class="history-grid">
+          <div class="history-chart">
+            <div class="chart-label">blocks/min</div>
+            <canvas id="hist-bpm" width="800" height="120"></canvas>
+          </div>
+          <div class="history-chart">
+            <div class="chart-label">MB/min written</div>
+            <canvas id="hist-mbpm" width="800" height="120"></canvas>
+          </div>
+          <div class="history-chart">
+            <div class="chart-label">Disk used (GB)</div>
+            <canvas id="hist-disk" width="800" height="120"></canvas>
+          </div>
+          <div class="history-chart">
+            <div class="chart-label">Peers</div>
+            <canvas id="hist-peers" width="800" height="120"></canvas>
+          </div>
+          <div class="history-chart">
+            <div class="chart-label">bitcoind CPU %</div>
+            <canvas id="hist-cpu" width="800" height="120"></canvas>
+          </div>
+          <div class="history-chart">
+            <div class="chart-label">Height</div>
+            <canvas id="hist-height" width="800" height="120"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BLOCK INSPECTOR MODAL -->
+    <div id="block-modal" class="modal" style="display:none">
+      <div class="modal-backdrop"></div>
+      <div class="modal-card modal-card-wide">
+        <h2>Block <span id="bi-height">—</span> <button class="modal-close" id="block-close">×</button></h2>
+        <ul class="kv-block" id="bi-fields">
+          <li><label>Hash</label><span id="bi-hash" class="mono-wrap">—</span></li>
+          <li><label>Time</label><span id="bi-time">—</span></li>
+          <li><label>Size</label><span id="bi-size">—</span></li>
+          <li><label>Transactions</label><span id="bi-txs">—</span></li>
+          <li><label>Version</label><span id="bi-version">—</span></li>
+          <li><label>Difficulty</label><span id="bi-difficulty">—</span></li>
+          <li><label>Merkle root</label><span id="bi-merkle" class="mono-wrap">—</span></li>
+          <li><label>Bits</label><span id="bi-bits">—</span></li>
+          <li><label>Nonce</label><span id="bi-nonce">—</span></li>
+          <li><label>Previous</label><span id="bi-prev" class="mono-wrap">—</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- NOTIFIER MODAL (hidden until opened) -->
+    <div id="notifier-modal" class="modal" style="display:none">
+      <div class="modal-backdrop"></div>
+      <div class="modal-card">
+        <h2>Notifications <button class="modal-close" id="notifier-close">×</button></h2>
+        <p class="modal-hint">Configure Telegram and/or webhook destinations. Tokens are stored locally at <code>~/.bsv-node-dashboard/notifier.json</code>.</p>
+        <div class="form">
+          <label>Webhook URL
+            <input id="nf-webhook" type="text" placeholder="https://example.com/hook">
+          </label>
+          <label>Telegram Bot Token
+            <input id="nf-tg-token" type="text" placeholder="123456:ABC…">
+          </label>
+          <label>Telegram Chat ID
+            <input id="nf-tg-chat" type="text" placeholder="123456789">
+          </label>
+          <div class="form-events">
+            <label><input type="checkbox" id="nf-e-tip" checked> tip reached</label>
+            <label><input type="checkbox" id="nf-e-mode"> mode change</label>
+            <label><input type="checkbox" id="nf-e-disk" checked> disk critical (≥90%)</label>
+            <label><input type="checkbox" id="nf-e-down" checked> bitcoind down</label>
+            <label><input type="checkbox" id="nf-e-up" checked> bitcoind up</label>
+          </div>
+          <div class="form-buttons">
+            <button class="ctl-btn" id="nf-test">Send Test</button>
+            <button class="ctl-btn" id="nf-save">Save</button>
+          </div>
+          <div class="form-result" id="nf-result"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LIVE LOG -->
+    <section class="log-section">
+      <div class="log-header">
+        <h2>Live log <span class="badge" id="log-count">0</span></h2>
+        <div class="log-controls">
+          <label><input type="checkbox" id="log-autoscroll" checked> auto-scroll</label>
+          <select id="log-filter">
+            <option value="all">all</option>
+            <option value="tip">UpdateTip only</option>
+            <option value="warn">warnings &amp; errors</option>
+          </select>
+          <button id="log-clear">clear</button>
+        </div>
+      </div>
+      <div class="log-pane" id="log-pane"></div>
+    </section>
+  </main>
+
+  <footer>
+    <span>bsv-node-dashboard v0.1.0</span>
+    <span class="sep">·</span>
+    <span>MIT</span>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>

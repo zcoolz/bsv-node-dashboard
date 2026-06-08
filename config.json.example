@@ -1,0 +1,7 @@
+{
+  "datadir": "/path/to/bitcoind/datadir",
+  "rpcport": 8332,
+  "dashboardPort": 7777,
+  "dashboardBind": "127.0.0.1",
+  "_note": "This file is not currently read by the server (auto-detect handles everything). Reserved for future use."
+}

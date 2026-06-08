@@ -1,0 +1,19 @@
+{
+  "name": "bsv-node-dashboard",
+  "version": "0.1.0",
+  "description": "Real-time dashboard for BSV bitcoind nodes — sync, hardware, peers, mempool, alerts.",
+  "type": "module",
+  "main": "server.js",
+  "bin": {
+    "bsv-node-dashboard": "./server.js"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "start:bun": "bun server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": ["bsv", "bitcoin-sv", "bitcoind", "node", "dashboard", "monitoring", "ibd", "sync"],
+  "license": "MIT"
+}
