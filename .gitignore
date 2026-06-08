@@ -5,4 +5,5 @@ data/
 config.json
 
 # superseded morning draft of the frontend; server.js serves public/
-public-v2/ss-*.png
+public-v2/
+ss-*.png
